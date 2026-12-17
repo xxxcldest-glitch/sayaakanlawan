@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="id" class="antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CreatorCollab — Cocoa Polka-Dot Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS for Excel (.xlsx / .xls) Import -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        ivory: {
+                            50: '#FFFDF9',
+                            100: '#FFFBF5',
+                            200: '#FAF3EA',
+                            300: '#E2D2C1',
+                        },
+                        cocoa: {
+                            400: '#A67B5B',
+                            500: '#855E48',
+                            600: '#7A5642',
+                            700: '#5C3F30',
+                        },
+                        sage: {
+                            50: '#F2F6F1',
+                            100: '#E2ECE0',
+                            200: '#C5D8C1',
+                            600: '#4F704B',
+                            700: '#3B5738',
+                        },
+                        rosepetal: {
+                            50: '#FDF4F1',
+                            100: '#F8E5DF',
+                            200: '#ECC9BE',
+                            600: '#B8654F',
+                            700: '#964E3B',
+                        },
+                        espresso: {
+                            700: '#544034',
+                            800: '#3B2B22',
+                            900: '#261A14',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 6px 24px -4px rgba(38, 26, 20, 0.14)',
+                        'card': '0 14px 34px -10px rgba(38, 26, 20, 0.22)',
+                        'modal': '0 25px 60px -15px rgba(38, 26, 20, 0.35)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .bg-brown-polka {
+            background-color: #2E1A14;
+            background-image: radial-gradient(#FFF5E1 7px, transparent 7.5px);
+            background-size: 80px 80px;
+            background-position: 0 0;
+        }
+    </style>
+</head>
+<body class="bg-brown-polka text-espresso-900 font-sans min-h-screen flex flex-col selection:bg-rosepetal-100 selection:text-espresso-900">
+
+    <div id="appShell" class="flex flex-col min-h-screen flex-1">
+        <!-- Top Editorial Navigation Bar -->
+        <header class="sticky top-0 z-30 bg-ivory-100/95 backdrop-blur-md border-b border-ivory-300 shadow-soft">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-10 h-10 rounded-full bg-espresso-900 text-ivory-50 flex items-center justify-center shadow-soft shrink-0">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-rosepetal-200"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-espresso-900 leading-none">
+                                CreatorCollab
+                            </h1>
+                            <span id="cloudStatusBadge" class="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-ivory-200 text-espresso-800 border border-ivory-300">
+                                <span id="cloudStatusDot" class="w-1.5 h-1.5 rounded-full bg-cocoa-600"></span>
+                                <span id="cloudStatusText">Penyimpanan Browser</span>
+                            </span>
+                            <button type="button" id="btnOpenRoomModal" title="Atur Kode Ruang / Label Workspace" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-ivory-200 hover:bg-ivory-300 text-espresso-900 border border-ivory-300 transition-colors">
+                                <i data-lucide="folder" class="w-3 h-3 text-cocoa-600"></i>
+                                <span>Ruang: <strong id="currentRoomLabel">DEFAULT-ROOM</strong></span>
+                            </button>
+                        </div>
+                        <p id="userDisplayInfo" class="text-[11px] text-espresso-700/80 mt-1 truncate max-w-[260px] sm:max-w-md">
+                            Siap dipakai di GitHub Pages • Data tersimpan di browser
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons & Import/Export Controls -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btnAddProject" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-ivory-50 bg-espresso-900 hover:bg-espresso-800 rounded-full transition-colors shadow-xs">
+                        <i data-lucide="plus" class="w-4 h-4 text-rosepetal-200"></i>
+                        <span>Tambah Collab</span>
+                    </button>
+                    <button type="button" id="btnImportCsv" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-espresso-900 bg-ivory-200 hover:bg-ivory-300 border border-ivory-300 rounded-full transition-colors">
+                        <i data-lucide="file-up" class="w-3.5 h-3.5 text-cocoa-600"></i>
+                        <span>Impor Excel/CSV</span>
+                    </button>
+                    <button type="button" id="btnExportCsv" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-espresso-900 bg-ivory-200 hover:bg-ivory-300 border border-ivory-300 rounded-full transition-colors">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5 text-sage-700"></i>
+                        <span>Ekspor CSV</span>
+                    </button>
+                    <button type="button" id="btnBackupJson" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-espresso-900 bg-ivory-200 hover:bg-ivory-300 border border-ivory-300 rounded-full transition-colors">
+                        <i data-lucide="download" class="w-3.5 h-3.5 text-cocoa-600"></i>
+                        <span>Ekspor JSON</span>
+                    </button>
+                    <button type="button" id="btnRestoreJson" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-espresso-900 bg-ivory-200 hover:bg-ivory-300 border border-ivory-300 rounded-full transition-colors">
+                        <i data-lucide="upload" class="w-3.5 h-3.5 text-rosepetal-700"></i>
+                        <span>Impor JSON</span>
+                    </button>
+
+                    <input type="file" id="importCsvInput" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden">
+                    <input type="file" id="restoreJsonInput" accept=".json,application/json" class="hidden">
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Studio Container -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-8">
+
+            <!-- Financial Summary Cards -->
+            <section aria-label="Ringkasan Keuangan" class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                <div class="bg-ivory-100 rounded-3xl p-6 border border-ivory-300 shadow-soft relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-espresso-700/80">Total Deal</span>
+                        <div class="w-9 h-9 rounded-full bg-ivory-200 border border-ivory-300 flex items-center justify-center text-espresso-800">
+                            <i data-lucide="briefcase" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p id="statTotalDeal" class="font-serif text-2xl sm:text-3xl font-semibold text-espresso-900 tracking-tight">Rp 0</p>
+                    <p id="statDealCount" class="text-xs text-espresso-700/75 mt-2 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-espresso-800"></span>
+                        <span>Dari 0 brand campaign</span>
+                    </p>
+                </div>
+
+                <div class="bg-sage-50 rounded-3xl p-6 border border-sage-200 shadow-soft relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-sage-700">Sudah Masuk</span>
+                        <div class="w-9 h-9 rounded-full bg-ivory-50 border border-sage-200 flex items-center justify-center text-sage-700">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p id="statTotalPaid" class="font-serif text-2xl sm:text-3xl font-semibold text-sage-700 tracking-tight">Rp 0</p>
+                    <p class="text-xs text-sage-700/85 mt-2 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-sage-600"></span>
+                        <span>Termasuk DP 50% & bayar custom</span>
+                    </p>
+                </div>
+
+                <div class="bg-rosepetal-50 rounded-3xl p-6 border border-rosepetal-200 shadow-soft relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-rosepetal-700">Sisa Tagihan</span>
+                        <div class="w-9 h-9 rounded-full bg-ivory-50 border border-rosepetal-200 flex items-center justify-center text-rosepetal-700">
+                            <i data-lucide="clock" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p id="statRemaining" class="font-serif text-2xl sm:text-3xl font-semibold text-rosepetal-700 tracking-tight">Rp 0</p>
+                    <p class="text-xs text-rosepetal-700/85 mt-2 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rosepetal-600"></span>
+                        <span>Otomatis terhitung dari total deal</span>
+                    </p>
+                </div>
+            </section>
+
+            <!-- Navigation Tabs & Filter Bar -->
+            <section class="space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-ivory-100/95 backdrop-blur-xs p-3.5 sm:p-4 rounded-3xl border border-ivory-300 shadow-soft">
+                    <div class="inline-flex p-1.5 bg-ivory-200 border border-ivory-300 rounded-full self-start">
+                        <button id="tabActive" class="flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold rounded-full transition-all bg-ivory-50 text-espresso-900 shadow-xs">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-rosepetal-600"></i>
+                            <span>Project Aktif / Baru Masuk</span>
+                            <span id="badgeActiveCount" class="ml-0.5 px-2 py-0.5 text-[11px] rounded-full bg-ivory-200 text-espresso-900 font-bold">0</span>
+                        </button>
+                        <button id="tabCompleted" class="flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-medium rounded-full transition-all text-espresso-700 hover:text-espresso-900">
+                            <i data-lucide="archive" class="w-3.5 h-3.5 text-sage-600"></i>
+                            <span>Project Selesai</span>
+                            <span id="badgeCompletedCount" class="ml-0.5 px-2 py-0.5 text-[11px] rounded-full bg-ivory-300/70 text-espresso-800 font-bold">0</span>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                        <div class="relative flex-1 sm:w-60">
+                            <i data-lucide="search" class="w-4 h-4 text-espresso-700/55 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="searchInput" placeholder="Cari brand, campaign, PIC..." class="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-ivory-50 border border-ivory-300 rounded-full focus:outline-none focus:ring-2 focus:ring-cocoa-400/40 focus:border-espresso-700 transition-all placeholder:text-espresso-700/50">
+                        </div>
+
+                        <select id="paymentFilter" class="px-4 py-2.5 text-xs sm:text-sm bg-ivory-50 border border-ivory-300 rounded-full text-espresso-800 focus:outline-none focus:ring-2 focus:ring-cocoa-400/40 cursor-pointer">
+                            <option value="all">Semua Payment</option>
+                            <option value="unpaid">Belum Bayar (0%)</option>
+                            <option value="dp50">DP 50% (Otomatis Potong 50%)</option>
+                            <option value="custom">Nominal Custom</option>
+                            <option value="paid">Lunas 100%</option>
+                        </select>
+
+                        <select id="collabStatusFilter" class="px-4 py-2.5 text-xs sm:text-sm bg-ivory-50 border border-ivory-300 rounded-full text-espresso-800 focus:outline-none focus:ring-2 focus:ring-cocoa-400/40 cursor-pointer">
+                            <option value="all">Semua Status</option>
+                            <option value="Baru Masuk">Baru Masuk</option>
+                            <option value="Berjalan">Berjalan</option>
+                            <option value="Selesai">Selesai</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Cards Grid -->
+                <div id="projectsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-1"></div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden bg-ivory-100 rounded-3xl border border-ivory-300 p-10 sm:p-12 text-center max-w-lg mx-auto my-8 shadow-soft">
+                    <div class="w-14 h-14 rounded-full bg-ivory-200 border border-ivory-300 text-rosepetal-600 flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="feather" class="w-6 h-6"></i>
+                    </div>
+                    <h3 id="emptyStateTitle" class="font-serif text-xl font-semibold text-espresso-900">Belum ada project di sini</h3>
+                    <p id="emptyStateDesc" class="text-xs sm:text-sm text-espresso-700/80 mt-1.5 mb-6 leading-relaxed">
+                        Data tersimpan di penyimpanan browser kamu. Gunakan Ekspor JSON/CSV untuk cadangan file.
+                    </p>
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <button id="btnEmptyAdd" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-ivory-50 bg-espresso-900 rounded-full hover:bg-espresso-800 transition-all shadow-xs">
+                            <i data-lucide="plus" class="w-4 h-4 text-rosepetal-200"></i>
+                            <span>Tambah Project Baru</span>
+                        </button>
+                        <button id="btnLoadSample" class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-espresso-800 bg-ivory-200 hover:bg-ivory-300 border border-ivory-300 rounded-full transition-all">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-cocoa-600"></i>
+                            <span>Muat Contoh Data</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="border-t border-ivory-100/20 bg-espresso-900/25 backdrop-blur-xs py-6 mt-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ivory-100/85">
+                <p class="font-serif italic text-sm text-ivory-50">CreatorCollab Studio — Cocoa Polka-Dot Edition</p>
+                <p>Siap untuk GitHub Pages • Penyimpanan browser + Ekspor JSON/CSV</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: WORKSPACE LABEL / ROOM MODAL                                 -->
+    <!-- ===================================================================== -->
+    <div id="roomModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-espresso-900/45 backdrop-blur-xs">
+        <div class="bg-ivory-50 rounded-3xl shadow-modal border border-ivory-300 w-full max-w-md p-6 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <span class="text-[10px] uppercase tracking-[0.18em] font-semibold text-cocoa-600 block mb-0.5">Pengaturan Ruang</span>
+                    <h3 class="font-serif text-xl font-semibold text-espresso-900">Nama / Kode Ruang</h3>
+                </div>
+                <button id="btnCloseRoomModal" class="p-1.5 rounded-full text-espresso-700 hover:bg-ivory-200 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-espresso-700/85 leading-relaxed">
+                Pisahkan data berdasarkan kode ruang di browser ini (misalnya <code class="px-1.5 py-0.5 bg-ivory-200 rounded">TIM-KREATOR</code> atau <code class="px-1.5 py-0.5 bg-ivory-200 rounded">DEFAULT-ROOM</code>).
+            </p>
+            <div>
+                <label class="block text-xs font-semibold text-espresso-800 mb-1.5">Kode Ruang</label>
+                <input type="text" id="roomCodeInput" placeholder="DEFAULT-ROOM" class="w-full px-4 py-2.5 text-sm bg-white border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-cocoa-400/40 focus:border-espresso-700 font-semibold uppercase">
+            </div>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button type="button" id="btnCancelRoom" class="px-4 py-2 text-xs font-semibold text-espresso-700 bg-white border border-ivory-300 rounded-full hover:bg-ivory-100 transition-colors">
+                    Batal
+                </button>
+                <button type="button" id="btnSaveRoom" class="px-5 py-2 text-xs font-semibold text-ivory-50 bg-espresso-900 rounded-full hover:bg-espresso-800 transition-colors">
+                    Simpan Ruang
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: ADD / EDIT PROJECT MODAL                                     -->
+    <!-- ===================================================================== -->
+    <div id="formModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-espresso-900/45 backdrop-blur-xs overflow-y-auto">
+        <div class="bg-ivory-50 rounded-3xl shadow-modal border border-ivory-300 w-full max-w-2xl overflow-hidden my-auto">
+            <div class="px-6 py-5 bg-white border-b border-ivory-200 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] uppercase tracking-[0.18em] font-semibold text-rosepetal-600 block mb-0.5">Campaign Editor</span>
+                    <h2 id="formModalTitle" class="font-serif text-xl sm:text-2xl font-semibold text-espresso-900">Tambah Project Collab</h2>
+                </div>
+                <button id="btnCloseFormModal" class="p-2 rounded-full text-espresso-700 hover:bg-ivory-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="projectForm" class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="projectId">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-espresso-800 mb-1.5">Nama Brand / Customer <span class="text-rosepetal-600">*</span></label>
+                        <input type="text" id="brandName" required placeholder="Contoh: Skintific Indonesia" class="w-full px-4 py-2.5 text-sm bg-white border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-rosepetal-200 focus:border-espresso-700">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-espresso-800 mb-1.5">Kontak PIC (WA / Email / Link)</label>
+                        <input type="text" id="picContact" placeholder="Kak Rina - wa.me/628123456789" class="w-full px-4 py-2.5 text-sm bg-white border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-rosepetal-200 focus:border-espresso-700">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-espresso-800 mb-1.5">Judul Campaign <span class="text-rosepetal-600">*</span></label>
+                        <input type="text" id="campaignTitle" required placeholder="Contoh: Launch Serum Barrier 2026" class="w-full px-4 py-2.5 text-sm bg-white border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-rosepetal-200 focus:border-espresso-700">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-espresso-800 mb-1.5">Status Collab</label>
+                        <select id="collabStatus" class="w-full px-3.5 py-2.5 text-sm bg-white border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-rosepetal-200 focus:border-espresso-700">
+                            <option value="Baru Masuk">Baru Masuk</option>
+                            <option value="Berjalan">Berjalan</option>
+                            <option value="Selesai">Selesai</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-espresso-800 mb-1.5 flex items-center justify-between">
+                        <span>SOW / Deliverable</span>
+                        <span class="text-[11px] font-normal text-cocoa-600">Contoh: 1 VT + YC BC</span>
+                    </label>
+                    <input type="text" id="sowText" placeholder="Contoh: 1 VT + YC BC, 1x Reels + 2x Story, dll..." class="w-full px-4 py-2.5 text-sm bg-white border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-rosepetal-200 focus:border-espresso-700 font-medium">
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" data-sow-chip="1 VT + YC BC" class="px-2.5 py-1 text-[11px] font-medium bg-ivory-200 hover:bg-ivory-300 text-espresso-800 rounded-full border border-ivory-300 transition-colors">+ 1 VT + YC BC</button>
+                        <button type="button" data-sow-chip="1 VT" class="px-2.5 py-1 text-[11px] font-medium bg-ivory-200 hover:bg-ivory-300 text-espresso-800 rounded-full border border-ivory-300 transition-colors">+ 1 VT</button>
+                        <button type="button" data-sow-chip="1 IG Reels + 2 Story" class="px-2.5 py-1 text-[11px] font-medium bg-ivory-200 hover:bg-ivory-300 text-espresso-800 rounded-full border border-ivory-300 transition-colors">+ 1 IG Reels + 2 Story</button>
+                        <button type="button" data-sow-chip="Mirroring IG & TikTok" class="px-2.5 py-1 text-[11px] font-medium bg-ivory-200 hover:bg-ivory-300 text-espresso-800 rounded-full border border-ivory-300 transition-colors">+ Mirroring</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-espresso-800 mb-1.5 flex items-center justify-between">
+                        <span>Link Reference / Drive / Posting URL</span>
+                        <span class="text-[11px] font-normal text-sage-700">Otomatis jadi link aktif</span>
+                    </label>
+                    <div class="relative">
+                        <i data-lucide="link-2" class="w-4 h-4 text-espresso-700/50 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="projectUrl" placeholder="https://drive.google.com/... atau www.tiktok.com/..." class="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-rosepetal-200 focus:border-espresso-700">
+                    </div>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-white border border-ivory-300 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-espresso-800 flex items-center gap-1.5">
+                            <i data-lucide="wallet" class="w-3.5 h-3.5 text-sage-700"></i>
+                            <span>Pengaturan Payment & Kalkulasi DP 50%</span>
+                        </span>
+                        <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-sage-50 text-sage-700 border border-sage-200 font-medium">Auto-Hitung</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-espresso-800 mb-1.5">Deal Amount / Total (Rp) <span class="text-rosepetal-600">*</span></label>
+                            <input type="number" id="totalAmount" required min="0" step="1000" placeholder="5000000" class="w-full px-4 py-2.5 text-sm bg-ivory-50 border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-sage-200 focus:border-espresso-600 font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-espresso-800 mb-1.5">Payment Scheme</label>
+                            <select id="paymentScheme" class="w-full px-3.5 py-2.5 text-sm bg-ivory-50 border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-sage-200 focus:border-espresso-600 font-medium">
+                                <option value="unpaid">Belum Bayar (0%)</option>
+                                <option value="dp50">DP 50% (Otomatis Potong 50%)</option>
+                                <option value="custom">Custom Paid Amount (Isi Manual)</option>
+                                <option value="paid">Lunas 100%</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="customPaidWrapper" class="hidden">
+                        <label class="block text-xs font-semibold text-espresso-800 mb-1.5">Nominal Sudah Dibayar / Custom Paid (Rp)</label>
+                        <input type="number" id="customPaidAmount" min="0" step="1000" placeholder="Contoh: 1500000" class="w-full px-4 py-2.5 text-sm bg-ivory-50 border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-sage-200 focus:border-espresso-600 font-semibold">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 pt-3 border-t border-ivory-200 text-xs">
+                        <div class="p-3 rounded-xl bg-sage-50/70 border border-sage-200/70">
+                            <span class="text-sage-700 block mb-0.5">Sudah Masuk (Paid)</span>
+                            <span id="previewPaid" class="font-serif text-base font-bold text-sage-700">Rp 0</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-rosepetal-50/70 border border-rosepetal-200/70">
+                            <span class="text-rosepetal-700 block mb-0.5">Sisa Tagihan (Balance)</span>
+                            <span id="previewRemaining" class="font-serif text-base font-bold text-rosepetal-700">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-espresso-800 mb-1.5 flex items-center justify-between">
+                        <span>Deliverable / Brief</span>
+                        <span class="text-[11px] font-normal text-espresso-700/65">URL otomatis bisa diklik</span>
+                    </label>
+                    <textarea id="briefText" rows="3" placeholder="Tulis deliverable (contoh: 1x Reels + 2x Story), hook, key message, atau paste link referensi..." class="w-full px-4 py-3 text-sm bg-white border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-rosepetal-200 focus:border-espresso-700 leading-relaxed"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-espresso-800 mb-1.5 flex items-center justify-between">
+                        <span>T&C Brand</span>
+                        <span class="text-[11px] font-normal text-espresso-700/65">URL otomatis bisa diklik</span>
+                    </label>
+                    <textarea id="tncText" rows="3" placeholder="Contoh: Eksklusif 14 hari, maksimal 2x revisi, pelunasan NET 14 setelah tayang..." class="w-full px-4 py-3 text-sm bg-white border border-ivory-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-rosepetal-200 focus:border-espresso-700 leading-relaxed"></textarea>
+                </div>
+
+                <div class="pt-3 border-t border-ivory-200 flex items-center justify-end gap-3">
+                    <button type="button" id="btnCancelForm" class="px-5 py-2.5 text-xs sm:text-sm font-semibold text-espresso-700 bg-white border border-ivory-300 rounded-full hover:bg-ivory-100 transition-colors">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSubmitForm" class="px-6 py-2.5 text-xs sm:text-sm font-semibold text-ivory-50 bg-espresso-900 rounded-full hover:bg-espresso-800 transition-all shadow-soft">
+                        Simpan Project
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: DETAIL / BACA BRIEF & T&C MODAL                              -->
+    <!-- ===================================================================== -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-espresso-900/45 backdrop-blur-xs overflow-y-auto">
+        <div class="bg-ivory-50 rounded-3xl shadow-modal border border-ivory-300 w-full max-w-2xl overflow-hidden my-auto">
+            <div class="px-6 py-5 bg-white border-b border-ivory-200 flex items-start justify-between gap-4">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                        <span id="detailStatusBadge" class="px-3 py-0.5 text-[11px] font-semibold rounded-full bg-ivory-200 text-espresso-900">Baru Masuk</span>
+                    </div>
+                    <h2 id="detailBrandName" class="font-serif text-2xl font-semibold text-espresso-900">Nama Brand</h2>
+                    <p id="detailCampaignTitle" class="text-xs sm:text-sm text-espresso-700 mt-0.5">Judul Campaign</p>
+                </div>
+                <button id="btnCloseDetailModal" class="p-2 rounded-full text-espresso-700 hover:bg-ivory-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                <div class="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-white border border-ivory-300">
+                    <div>
+                        <span class="text-[11px] text-espresso-700/70 block">Total Deal</span>
+                        <span id="detailTotal" class="font-serif text-base sm:text-lg font-bold text-espresso-900">Rp 0</span>
+                    </div>
+                    <div>
+                        <span class="text-[11px] text-sage-700 block">Sudah Masuk</span>
+                        <span id="detailPaid" class="font-serif text-base sm:text-lg font-bold text-sage-700">Rp 0</span>
+                    </div>
+                    <div>
+                        <span class="text-[11px] text-rosepetal-700 block">Sisa Tagihan</span>
+                        <span id="detailRemaining" class="font-serif text-base sm:text-lg font-bold text-rosepetal-700">Rp 0</span>
+                    </div>
+                </div>
+
+                <div id="detailSowBox" class="hidden items-center justify-between gap-3 p-4 rounded-2xl bg-ivory-200/70 border border-ivory-300">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-white border border-ivory-300 flex items-center justify-center text-cocoa-600 shrink-0">
+                            <i data-lucide="layers" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] text-espresso-700/70 block">SOW / Deliverable</span>
+                            <div id="detailSow" class="text-xs sm:text-sm font-semibold text-espresso-900 break-words">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-ivory-300">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-ivory-100 border border-ivory-200 flex items-center justify-center text-espresso-800 shrink-0">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] text-espresso-700/70 block">PIC / Brand Contact</span>
+                            <div id="detailPic" class="text-xs sm:text-sm font-medium text-espresso-900 break-words">-</div>
+                        </div>
+                    </div>
+                    <button id="btnCopyPic" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-espresso-800 bg-ivory-100 hover:bg-ivory-200 border border-ivory-300 rounded-full transition-colors">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Salin</span>
+                    </button>
+                </div>
+
+                <div id="detailUrlBox" class="hidden items-center justify-between gap-3 p-4 rounded-2xl bg-sage-50/70 border border-sage-200">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-white border border-sage-200 flex items-center justify-center text-sage-700 shrink-0">
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-semibold text-sage-700 block">Link Reference / Drive / Posting</span>
+                            <a id="detailUrlLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-medium text-sage-700 hover:text-espresso-900 underline break-all">-</a>
+                        </div>
+                    </div>
+                    <a id="detailUrlButton" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-sage-700 hover:bg-sage-600 rounded-full transition-colors">
+                        <span>Buka Situs</span>
+                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-white border border-ivory-300 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-serif text-base font-semibold text-espresso-900 flex items-center gap-2">
+                            <i data-lucide="file-text" class="w-4 h-4 text-rosepetal-600"></i>
+                            <span>Deliverable / Brief</span>
+                        </h3>
+                        <button id="btnCopyBrief" class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-espresso-800 bg-ivory-100 hover:bg-ivory-200 border border-ivory-300 rounded-full transition-colors">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                            <span>Salin Brief</span>
+                        </button>
+                    </div>
+                    <div id="detailBrief" class="text-xs sm:text-sm text-espresso-800 whitespace-pre-line leading-relaxed pt-1">-</div>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-rosepetal-50/45 border border-rosepetal-200/80 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-serif text-base font-semibold text-espresso-900 flex items-center gap-2">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-rosepetal-700"></i>
+                            <span>T&C Brand</span>
+                        </h3>
+                        <button id="btnCopyTnc" class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-rosepetal-700 bg-white hover:bg-rosepetal-50 border border-rosepetal-200 rounded-full transition-colors">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                            <span>Salin T&C</span>
+                        </button>
+                    </div>
+                    <div id="detailTnc" class="text-xs sm:text-sm text-espresso-800 whitespace-pre-line leading-relaxed pt-1">-</div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-white border-t border-ivory-200 flex items-center justify-between gap-3">
+                <button id="detailEditBtn" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-espresso-900 bg-ivory-200 hover:bg-ivory-300 border border-ivory-300 rounded-full transition-colors">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    <span>Edit Project</span>
+                </button>
+                <button id="btnFooterCloseDetail" class="px-5 py-2 text-xs sm:text-sm font-semibold text-ivory-50 bg-espresso-900 hover:bg-espresso-800 rounded-full transition-colors">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: DELETE CONFIRMATION MODAL                                    -->
+    <!-- ===================================================================== -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-espresso-900/45 backdrop-blur-xs">
+        <div class="bg-ivory-50 rounded-3xl shadow-modal border border-ivory-300 w-full max-w-md p-6 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rosepetal-50 border border-rosepetal-200 text-rosepetal-700 flex items-center justify-center mx-auto">
+                <i data-lucide="trash-2" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h3 class="font-serif text-xl font-semibold text-espresso-900">Hapus Project Ini?</h3>
+                <p id="deleteModalText" class="text-xs sm:text-sm text-espresso-700/80 mt-1">Tindakan ini tidak dapat dibatalkan.</p>
+            </div>
+            <div class="flex items-center justify-center gap-3 pt-2">
+                <button id="btnCancelDelete" class="px-5 py-2 text-xs sm:text-sm font-semibold text-espresso-700 bg-white border border-ivory-300 rounded-full hover:bg-ivory-100 transition-colors">
+                    Batal
+                </button>
+                <button id="btnConfirmDelete" class="px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-rosepetal-700 hover:bg-rosepetal-600 rounded-full transition-colors shadow-xs">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TOAST NOTIFICATION                                                    -->
+    <!-- ===================================================================== -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-espresso-900 text-ivory-50 px-5 py-3 rounded-full shadow-modal border border-ivory-300/20 flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-sage-200 shrink-0"></i>
+            <span id="toastMessage">Berhasil!</span>
+        </div>
+    </div>
+
+    <script>
+        const LOCAL_STORAGE_KEY = 'creatorcollab_cocoa_projects_v1';
+        const ROOM_STORAGE_KEY = 'creatorcollab_team_room_v1';
+        const IDB_NAME = 'CreatorCollabDB';
+        const IDB_STORE = 'projectsStore';
+        const IDB_RECORD_KEY = 'allProjects';
+
+        const SAMPLE_PROJECTS = [
+            {
+                id: 'SAMPLE-1',
+                brandName: 'Skintific Indonesia',
+                picContact: 'Kak Rina - wa.me/6281234567890',
+                campaignTitle: 'Launch Serum Barrier 2026',
+                sowText: '1 VT + YC BC',
+                briefText: '• 1x VT Review Jujur + 1x YC BC\n• Jelaskan tekstur ringan & cepat menyerap.',
+                tncText: '• Draft dikirim H-2 sebelum tayang.\n• Maksimal 2x revisi minor.\n• DP 50% sebelum produksi.',
+                totalAmount: 5000000,
+                paymentScheme: 'dp50',
+                customPaidAmount: 0,
+                collabStatus: 'Berjalan',
+                projectUrl: 'https://skintific.com',
+                createdAt: Date.now() - 3000,
+                updatedAt: Date.now() - 3000
+            },
+            {
+                id: 'SAMPLE-2',
+                brandName: 'Rose All Day Cosmetics',
+                picContact: 'Clarissa PR - clarissa@roseallday.co',
+                campaignTitle: 'Soft Glam Lip Mousse',
+                sowText: '1 IG Reels + 3 IG Story',
+                briefText: '• 1x IG Reels Aesthetic + 3x IG Story\n• Highlight hasil matte tapi lembap.',
+                tncText: '• Draft video dikirim H-2.\n• Pelunasan NET 14 setelah tayang.',
+                totalAmount: 5500000,
+                paymentScheme: 'unpaid',
+                customPaidAmount: 0,
+                collabStatus: 'Baru Masuk',
+                projectUrl: 'https://roseallday.co',
+                createdAt: Date.now() - 2000,
+                updatedAt: Date.now() - 2000
+            },
+            {
+                id: 'SAMPLE-3',
+                brandName: 'Studio Tropik',
+                picContact: 'Ayu Marketing - ayu@studiotropik.com',
+                campaignTitle: 'DreamSetter Setting Spray',
+                sowText: '1 IG Reels Tutorial',
+                briefText: '• 1x IG Reels Tutorial Setting Spray.',
+                tncText: '• Campaign selesai & pembayaran lunas 100%.',
+                totalAmount: 4800000,
+                paymentScheme: 'paid',
+                customPaidAmount: 0,
+                collabStatus: 'Selesai',
+                projectUrl: 'https://studiotropik.com',
+                createdAt: Date.now() - 1000,
+                updatedAt: Date.now() - 1000
+            }
+        ];
+
+        function safeRefreshIcons() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (e) {}
+        }
+
+        function readRoomCode() {
+            try {
+                const saved = (localStorage.getItem(ROOM_STORAGE_KEY) || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+                if (saved) return saved;
+            } catch (e) {}
+            return 'DEFAULT-ROOM';
+        }
+
+        function persistRoomCode(code) {
+            try {
+                localStorage.setItem(ROOM_STORAGE_KEY, code);
+            } catch (e) {}
+        }
+
+        let currentRoomCode = readRoomCode();
+        persistRoomCode(currentRoomCode);
+        let projects = [];
+        let currentTab = 'active';
+        let projectToDeleteId = null;
+
+        function getRoomStorageKey() {
+            return `${LOCAL_STORAGE_KEY}_${currentRoomCode}`;
+        }
+
+        function getRoomIdbKey() {
+            return `${IDB_RECORD_KEY}_${currentRoomCode}`;
+        }
+
+        function updateRoomUI() {
+            const label = document.getElementById('currentRoomLabel');
+            if (label) label.textContent = currentRoomCode;
+            const input = document.getElementById('roomCodeInput');
+            if (input) input.value = currentRoomCode;
+        }
+
+        function openIndexedDB() {
+            return new Promise((resolve, reject) => {
+                if (typeof indexedDB === 'undefined') {
+                    reject(new Error('IndexedDB unsupported'));
+                    return;
+                }
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = () => {
+                    const dbInstance = req.result;
+                    if (!dbInstance.objectStoreNames.contains(IDB_STORE)) {
+                        dbInstance.createObjectStore(IDB_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function saveToIndexedDB(dataArray) {
+            try {
+                const idb = await openIndexedDB();
+                const tx = idb.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put(JSON.parse(JSON.stringify(dataArray)), getRoomIdbKey());
+                await new Promise((resolve, reject) => {
+                    tx.oncomplete = resolve;
+                    tx.onerror = () => reject(tx.error);
+                });
+                idb.close();
+            } catch (e) {}
+        }
+
+        async function loadFromIndexedDB() {
+            try {
+                const idb = await openIndexedDB();
+                const tx = idb.transaction(IDB_STORE, 'readonly');
+                const req = tx.objectStore(IDB_STORE).get(getRoomIdbKey());
+                const res = await new Promise((resolve, reject) => {
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+                idb.close();
+                return Array.isArray(res) ? res : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function loadLocalProjects() {
+            try {
+                const raw = localStorage.getItem(getRoomStorageKey()) || (currentRoomCode === 'DEFAULT-ROOM' ? localStorage.getItem(LOCAL_STORAGE_KEY) : null);
+                const parsed = raw ? JSON.parse(raw) : null;
+                if (Array.isArray(parsed)) return parsed;
+            } catch (e) {}
+            return [];
+        }
+
+        async function saveProjects() {
+            try {
+                localStorage.setItem(getRoomStorageKey(), JSON.stringify(projects));
+                if (currentRoomCode === 'DEFAULT-ROOM') {
+                    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(projects));
+                }
+            } catch (e) {}
+            await saveToIndexedDB(projects);
+            const infoEl = document.getElementById('userDisplayInfo');
+            if (infoEl) {
+                infoEl.textContent = `Ruang ${currentRoomCode} • ${projects.length} project tersimpan di browser`;
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        function formatRupiah(amount) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(amount || 0);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function normalizeUrl(url) {
+            if (!url) return '#';
+            const clean = url.trim();
+            if (/^https?:\/\//i.test(clean)) return clean;
+            return 'https://' + clean;
+        }
+
+        function linkifyText(text) {
+            if (!text) return '';
+            const escaped = escapeHtml(text);
+            const urlRegex = /((?:https?:\/\/|www\.|wa\.me\/)[^\s<]+)/gi;
+            return escaped.replace(urlRegex, (match) => {
+                const trailingPunct = match.match(/[.,;!?)]+$/);
+                const cleanUrl = trailingPunct ? match.slice(0, -trailingPunct[0].length) : match;
+                const suffix = trailingPunct ? trailingPunct[0] : '';
+                const href = normalizeUrl(cleanUrl);
+                return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="text-sage-700 hover:text-espresso-900 underline decoration-sage-600/50 hover:decoration-espresso-900 font-medium break-all transition-colors">${cleanUrl}</a>${suffix}`;
+            });
+        }
+
+        function getFinancials(project) {
+            const total = Number(project.totalAmount) || 0;
+            const scheme = project.paymentScheme || 'unpaid';
+            const customPaid = Math.max(0, Number(project.customPaidAmount) || 0);
+
+            let paid = 0;
+            if (scheme === 'paid') paid = total;
+            else if (scheme === 'dp50') paid = Math.round(total * 0.5);
+            else if (scheme === 'custom') paid = Math.min(total, customPaid);
+
+            return { total, paid, remaining: Math.max(0, total - paid) };
+        }
+
+        function updateDashboard() {
+            let sumTotal = 0;
+            let sumPaid = 0;
+            let sumRemaining = 0;
+            let activeCount = 0;
+            let completedCount = 0;
+
+            projects.forEach(p => {
+                const { total, paid, remaining } = getFinancials(p);
+                sumTotal += total;
+                sumPaid += paid;
+                sumRemaining += remaining;
+                if (p.collabStatus === 'Selesai') completedCount++;
+                else activeCount++;
+            });
+
+            document.getElementById('statTotalDeal').textContent = formatRupiah(sumTotal);
+            document.getElementById('statDealCount').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-espresso-800"></span><span>Dari ${projects.length} brand campaign</span>`;
+            document.getElementById('statTotalPaid').textContent = formatRupiah(sumPaid);
+            document.getElementById('statRemaining').textContent = formatRupiah(sumRemaining);
+            document.getElementById('badgeActiveCount').textContent = activeCount;
+            document.getElementById('badgeCompletedCount').textContent = completedCount;
+        }
+
+        function getCollabBadgeStyle(status) {
+            switch (status) {
+                case 'Baru Masuk': return 'bg-rosepetal-50 text-rosepetal-700 border-rosepetal-200';
+                case 'Berjalan': return 'bg-ivory-200/90 text-espresso-800 border-ivory-300';
+                case 'Selesai': return 'bg-sage-50 text-sage-700 border-sage-200';
+                default: return 'bg-ivory-100 text-espresso-800 border-ivory-300';
+            }
+        }
+
+        function getPaymentBadge(scheme) {
+            if (scheme === 'paid') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sage-100 text-sage-700 border border-sage-200">Lunas 100%</span>`;
+            if (scheme === 'dp50') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">DP 50%</span>`;
+            if (scheme === 'custom') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200">Bayar Custom</span>`;
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rosepetal-50 text-rosepetal-700 border border-rosepetal-200">Belum Bayar</span>`;
+        }
+
+        function renderProjects() {
+            updateDashboard();
+
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const payFilter = document.getElementById('paymentFilter').value;
+            const statusFilter = document.getElementById('collabStatusFilter').value;
+
+            const filtered = projects.filter(p => {
+                const isCompleted = p.collabStatus === 'Selesai';
+                if (currentTab === 'active' && isCompleted) return false;
+                if (currentTab === 'completed' && !isCompleted) return false;
+                if (payFilter !== 'all' && p.paymentScheme !== payFilter) return false;
+                if (statusFilter !== 'all' && p.collabStatus !== statusFilter) return false;
+
+                if (query) {
+                    const hay = `${p.brandName || ''} ${p.campaignTitle || ''} ${p.sowText || ''} ${p.picContact || ''} ${p.projectUrl || ''} ${p.briefText || ''} ${p.tncText || ''}`.toLowerCase();
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
+            });
+
+            const grid = document.getElementById('projectsGrid');
+            const emptyState = document.getElementById('emptyState');
+            const btnLoadSample = document.getElementById('btnLoadSample');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+
+                if (projects.length === 0) {
+                    btnLoadSample.classList.remove('hidden');
+                    document.getElementById('emptyStateTitle').textContent = 'Ruang kerja kamu masih kosong';
+                    document.getElementById('emptyStateDesc').textContent = 'Tambah project baru atau klik "Muat Contoh Data" untuk mulai mencoba.';
+                } else {
+                    btnLoadSample.classList.add('hidden');
+                    document.getElementById('emptyStateTitle').textContent = currentTab === 'completed' ? 'Belum ada project yang selesai' : 'Tidak ada project ditemukan';
+                    document.getElementById('emptyStateDesc').textContent = 'Coba ubah kata kunci pencarian atau filter status di atas.';
+                }
+                safeRefreshIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            grid.innerHTML = filtered.map(p => {
+                const { total, paid, remaining } = getFinancials(p);
+                const isDone = p.collabStatus === 'Selesai';
+
+                return `
+                <article class="bg-ivory-100 rounded-3xl border border-ivory-300 shadow-soft hover:shadow-card transition-all duration-300 flex flex-col justify-between overflow-hidden group">
+                    <div class="p-6 space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                                    <span class="px-3 py-0.5 text-[11px] font-semibold rounded-full border ${getCollabBadgeStyle(p.collabStatus)}">
+                                        ${escapeHtml(p.collabStatus)}
+                                    </span>
+                                    ${getPaymentBadge(p.paymentScheme)}
+                                </div>
+                                <h3 class="font-serif text-xl font-semibold text-espresso-900 group-hover:text-rosepetal-700 transition-colors">
+                                    ${escapeHtml(p.brandName)}
+                                </h3>
+                                <p class="text-xs font-medium text-espresso-700/80 mt-0.5">${escapeHtml(p.campaignTitle || '')}</p>
+                                ${p.sowText ? `
+                                    <div class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-full bg-ivory-200 border border-ivory-300 text-[11px] font-semibold text-espresso-900">
+                                        <i data-lucide="layers" class="w-3 h-3 text-cocoa-600 shrink-0"></i>
+                                        <span>${escapeHtml(p.sowText)}</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button data-action="edit" data-id="${p.id}" title="Edit Campaign" class="p-2 rounded-full text-espresso-700/70 hover:text-espresso-900 hover:bg-ivory-200 transition-colors">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button data-action="delete" data-id="${p.id}" title="Hapus Campaign" class="p-2 rounded-full text-espresso-700/70 hover:text-rosepetal-700 hover:bg-rosepetal-50 transition-colors">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-ivory-50 border border-ivory-200 text-xs text-espresso-800">
+                            <i data-lucide="user" class="w-3.5 h-3.5 text-espresso-700/60 shrink-0"></i>
+                            <span class="truncate">${linkifyText(p.picContact || 'Tanpa kontak PIC')}</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 p-3.5 rounded-2xl bg-ivory-50 border border-ivory-300/80 text-xs">
+                            <div>
+                                <span class="text-[10px] uppercase tracking-wider text-espresso-700/70 block">Total Deal</span>
+                                <span class="font-semibold text-espresso-900">${formatRupiah(total)}</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] uppercase tracking-wider text-sage-700 block">Sudah Masuk</span>
+                                <span class="font-semibold text-sage-700">${formatRupiah(paid)}</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] uppercase tracking-wider text-rosepetal-700 block">Sisa Tagihan</span>
+                                <span class="font-semibold text-rosepetal-700">${formatRupiah(remaining)}</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                            <div class="p-3 rounded-2xl bg-ivory-200/75 border border-ivory-300/80">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="font-semibold text-espresso-900">Deliverable / Brief</span>
+                                    <button data-action="copy-brief" data-id="${p.id}" title="Salin Brief" class="text-espresso-700 hover:text-espresso-900 p-0.5">
+                                        <i data-lucide="copy" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                                <p class="text-espresso-700/90 line-clamp-2 break-words leading-relaxed">${linkifyText(p.briefText || 'Belum ada brief.')}</p>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-rosepetal-50/85 border border-rosepetal-200/80">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="font-semibold text-rosepetal-700">T&C Brand</span>
+                                    <button data-action="copy-tnc" data-id="${p.id}" title="Salin T&C" class="text-rosepetal-700 hover:text-espresso-900 p-0.5">
+                                        <i data-lucide="copy" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                                <p class="text-espresso-700/90 line-clamp-2 break-words leading-relaxed">${linkifyText(p.tncText || 'Tidak ada T&C khusus.')}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="px-6 py-3.5 bg-ivory-200/70 border-t border-ivory-300 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <button data-action="detail" data-id="${p.id}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-espresso-900 bg-ivory-50 hover:bg-ivory-200 border border-ivory-300 rounded-full transition-colors">
+                                <i data-lucide="book-open" class="w-3.5 h-3.5 text-rosepetal-600"></i>
+                                <span>Detail</span>
+                            </button>
+                            ${p.projectUrl ? `
+                                <a href="${escapeHtml(normalizeUrl(p.projectUrl))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-sage-700 bg-sage-50 hover:bg-sage-100 border border-sage-200 rounded-full transition-colors">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                    <span>Buka Link</span>
+                                </a>
+                            ` : ''}
+                        </div>
+
+                        ${!isDone ? `
+                            <button data-action="complete" data-id="${p.id}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-ivory-50 bg-sage-700 hover:bg-sage-600 rounded-full transition-colors shadow-xs">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                <span>Tandai Selesai</span>
+                            </button>
+                        ` : `
+                            <button data-action="reopen" data-id="${p.id}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-espresso-700 hover:text-espresso-900 bg-ivory-50 border border-ivory-300 rounded-full transition-colors">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                <span>Aktifkan Lagi</span>
+                            </button>
+                        `}
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            safeRefreshIcons();
+        }
+
+        function copyText(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text || '';
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (e) {
+                showToast('Gagal menyalin teks');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function updateLivePaymentPreview() {
+            const total = Number(document.getElementById('totalAmount').value) || 0;
+            const scheme = document.getElementById('paymentScheme').value;
+            const customPaid = Number(document.getElementById('customPaidAmount').value) || 0;
+
+            const customWrapper = document.getElementById('customPaidWrapper');
+            if (scheme === 'custom') customWrapper.classList.remove('hidden');
+            else customWrapper.classList.add('hidden');
+
+            const { paid, remaining } = getFinancials({
+                totalAmount: total,
+                paymentScheme: scheme,
+                customPaidAmount: customPaid
+            });
+
+            document.getElementById('previewPaid').textContent = formatRupiah(paid);
+            document.getElementById('previewRemaining').textContent = formatRupiah(remaining);
+        }
+
+        function openFormModal(id = null) {
+            const modal = document.getElementById('formModal');
+            document.getElementById('projectForm').reset();
+
+            if (id) {
+                const p = projects.find(item => item.id === id);
+                if (!p) return;
+                document.getElementById('formModalTitle').textContent = 'Edit Project Collab';
+                document.getElementById('projectId').value = p.id;
+                document.getElementById('brandName').value = p.brandName || '';
+                document.getElementById('picContact').value = p.picContact || '';
+                document.getElementById('campaignTitle').value = p.campaignTitle || '';
+                document.getElementById('sowText').value = p.sowText || '';
+                document.getElementById('collabStatus').value = p.collabStatus || 'Baru Masuk';
+                document.getElementById('projectUrl').value = p.projectUrl || '';
+                document.getElementById('totalAmount').value = p.totalAmount || 0;
+                document.getElementById('paymentScheme').value = p.paymentScheme || 'unpaid';
+                document.getElementById('customPaidAmount').value = p.customPaidAmount || 0;
+                document.getElementById('briefText').value = p.briefText || '';
+                document.getElementById('tncText').value = p.tncText || '';
+            } else {
+                document.getElementById('formModalTitle').textContent = 'Tambah Project Collab';
+                document.getElementById('projectId').value = '';
+                document.getElementById('collabStatus').value = 'Baru Masuk';
+                document.getElementById('paymentScheme').value = 'unpaid';
+                document.getElementById('customPaidAmount').value = 0;
+            }
+
+            updateLivePaymentPreview();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            safeRefreshIcons();
+        }
+
+        function closeFormModal() {
+            const modal = document.getElementById('formModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openDetailModal(id) {
+            const p = projects.find(item => item.id === id);
+            if (!p) return;
+            const { total, paid, remaining } = getFinancials(p);
+
+            const badge = document.getElementById('detailStatusBadge');
+            badge.textContent = p.collabStatus;
+            badge.className = `px-3 py-0.5 text-[11px] font-semibold rounded-full border ${getCollabBadgeStyle(p.collabStatus)}`;
+
+            document.getElementById('detailBrandName').textContent = p.brandName;
+            document.getElementById('detailCampaignTitle').textContent = p.campaignTitle || '';
+            document.getElementById('detailTotal').textContent = formatRupiah(total);
+            document.getElementById('detailPaid').textContent = formatRupiah(paid);
+            document.getElementById('detailRemaining').textContent = formatRupiah(remaining);
+
+            const sowBox = document.getElementById('detailSowBox');
+            if (p.sowText) {
+                document.getElementById('detailSow').textContent = p.sowText;
+                sowBox.classList.remove('hidden');
+                sowBox.classList.add('flex');
+            } else {
+                sowBox.classList.add('hidden');
+                sowBox.classList.remove('flex');
+            }
+
+            document.getElementById('detailPic').innerHTML = linkifyText(p.picContact || 'Tidak dicantumkan');
+
+            const urlBox = document.getElementById('detailUrlBox');
+            if (p.projectUrl) {
+                const normalized = normalizeUrl(p.projectUrl);
+                document.getElementById('detailUrlLink').textContent = p.projectUrl;
+                document.getElementById('detailUrlLink').href = normalized;
+                document.getElementById('detailUrlButton').href = normalized;
+                urlBox.classList.remove('hidden');
+                urlBox.classList.add('flex');
+            } else {
+                urlBox.classList.add('hidden');
+                urlBox.classList.remove('flex');
+            }
+
+            document.getElementById('detailBrief').innerHTML = linkifyText(p.briefText || 'Belum ada brief.');
+            document.getElementById('detailTnc').innerHTML = linkifyText(p.tncText || 'Tidak ada T&C khusus.');
+
+            document.getElementById('btnCopyPic').onclick = () => copyText(p.picContact || '', 'Kontak PIC berhasil disalin!');
+            document.getElementById('btnCopyBrief').onclick = () => copyText(p.briefText || '', 'Brief berhasil disalin!');
+            document.getElementById('btnCopyTnc').onclick = () => copyText(p.tncText || '', 'T&C Brand berhasil disalin!');
+            document.getElementById('detailEditBtn').onclick = () => {
+                closeDetailModal();
+                openFormModal(id);
+            };
+
+            const modal = document.getElementById('detailModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            safeRefreshIcons();
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detailModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openDeleteModal(id) {
+            const p = projects.find(item => item.id === id);
+            if (!p) return;
+            projectToDeleteId = id;
+            document.getElementById('deleteModalText').textContent = `Campaign "${p.brandName}" akan dihapus permanen.`;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            safeRefreshIcons();
+        }
+
+        function closeDeleteModal() {
+            projectToDeleteId = null;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveProject(e) {
+            e.preventDefault();
+            const existingId = document.getElementById('projectId').value;
+
+            const payload = {
+                brandName: document.getElementById('brandName').value.trim(),
+                picContact: document.getElementById('picContact').value.trim(),
+                campaignTitle: document.getElementById('campaignTitle').value.trim(),
+                sowText: document.getElementById('sowText').value.trim(),
+                collabStatus: document.getElementById('collabStatus').value,
+                projectUrl: document.getElementById('projectUrl').value.trim(),
+                totalAmount: Number(document.getElementById('totalAmount').value) || 0,
+                paymentScheme: document.getElementById('paymentScheme').value,
+                customPaidAmount: Number(document.getElementById('customPaidAmount').value) || 0,
+                briefText: document.getElementById('briefText').value.trim(),
+                tncText: document.getElementById('tncText').value.trim(),
+                updatedAt: Date.now()
+            };
+
+            if (existingId) {
+                const idx = projects.findIndex(item => item.id === existingId);
+                if (idx !== -1) projects[idx] = { ...projects[idx], ...payload };
+                showToast('Perubahan project tersimpan!');
+            } else {
+                const newId = 'CC-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+                projects.unshift({ id: newId, ...payload, createdAt: Date.now() });
+                showToast('Project baru tersimpan!');
+            }
+
+            await saveProjects();
+            renderProjects();
+            closeFormModal();
+        }
+
+        async function updateProjectStatus(id, newStatus) {
+            const idx = projects.findIndex(item => item.id === id);
+            if (idx !== -1) {
+                projects[idx].collabStatus = newStatus;
+                projects[idx].updatedAt = Date.now();
+                await saveProjects();
+                renderProjects();
+                showToast(newStatus === 'Selesai' ? 'Project dipindahkan ke Tab Selesai!' : 'Project diaktifkan kembali!');
+            }
+        }
+
+        async function confirmDeleteProject() {
+            if (!projectToDeleteId) return;
+            projects = projects.filter(item => item.id !== projectToDeleteId);
+            await saveProjects();
+            renderProjects();
+            closeDeleteModal();
+            showToast('Campaign berhasil dihapus.');
+        }
+
+        async function loadSampleData() {
+            const existingIds = new Set(projects.map(p => p.id));
+            SAMPLE_PROJECTS.forEach((item, idx) => {
+                if (!existingIds.has(item.id)) {
+                    projects.push({ ...item, createdAt: Date.now() - (5000 - idx * 500) });
+                }
+            });
+            await saveProjects();
+            renderProjects();
+            showToast('Contoh data berhasil dimuat!');
+        }
+
+        function exportToCSV() {
+            if (projects.length === 0) {
+                showToast('Belum ada data untuk di-export.');
+                return;
+            }
+            const headers = ['Brand', 'Campaign Title', 'SOW / Deliverable', 'PIC Contact', 'Status', 'Payment Scheme', 'Total Deal', 'Sudah Masuk', 'Sisa Tagihan', 'Link URL', 'Brief', 'T&C'];
+            const rows = projects.map(p => {
+                const { total, paid, remaining } = getFinancials(p);
+                return [
+                    p.brandName, p.campaignTitle, p.sowText || '', p.picContact, p.collabStatus, p.paymentScheme,
+                    total, paid, remaining, p.projectUrl,
+                    (p.briefText || '').replace(/\n/g, ' '),
+                    (p.tncText || '').replace(/\n/g, ' ')
+                ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `CreatorCollab_Report_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File CSV berhasil diunduh!');
+        }
+
+        function parseCSVText(text) {
+            const rows = [];
+            let currentRow = [];
+            let currentVal = '';
+            let inQuotes = false;
+            const clean = text.replace(/^\uFEFF/, '');
+
+            for (let i = 0; i < clean.length; i++) {
+                const char = clean[i];
+                const nextChar = clean[i + 1];
+
+                if (inQuotes) {
+                    if (char === '"' && nextChar === '"') {
+                        currentVal += '"';
+                        i++;
+                    } else if (char === '"') {
+                        inQuotes = false;
+                    } else {
+                        currentVal += char;
+                    }
+                } else {
+                    if (char === '"') inQuotes = true;
+                    else if (char === ',') {
+                        currentRow.push(currentVal);
+                        currentVal = '';
+                    } else if (char === '\r' && nextChar === '\n') {
+                        currentRow.push(currentVal);
+                        rows.push(currentRow);
+                        currentRow = [];
+                        currentVal = '';
+                        i++;
+                    } else if (char === '\n' || char === '\r') {
+                        currentRow.push(currentVal);
+                        rows.push(currentRow);
+                        currentRow = [];
+                        currentVal = '';
+                    } else {
+                        currentVal += char;
+                    }
+                }
+            }
+            if (currentVal !== '' || currentRow.length > 0) {
+                currentRow.push(currentVal);
+                rows.push(currentRow);
+            }
+            return rows;
+        }
+
+        async function importFromCSV(file) {
+            if (!file) return;
+            try {
+                const fileName = (file.name || '').toLowerCase();
+                let rows = [];
+
+                if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+                    if (typeof XLSX === 'undefined') throw new Error('Library Excel belum termuat.');
+                    const arrayBuffer = await file.arrayBuffer();
+                    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' })
+                        .map(row => row.map(cell => String(cell ?? '').trim()))
+                        .filter(r => r.some(cell => cell !== ''));
+                } else {
+                    const text = await file.text();
+                    rows = parseCSVText(text).filter(r => r.some(cell => cell.trim() !== ''));
+                }
+
+                if (rows.length < 2) throw new Error('File kosong.');
+                const headers = rows[0].map(h => String(h || '').trim().toLowerCase());
+                const getCol = (row, names) => {
+                    for (const name of names) {
+                        const idx = headers.indexOf(name);
+                        if (idx !== -1 && row[idx] !== undefined) return String(row[idx]).trim();
+                    }
+                    return '';
+                };
+
+                const importedItems = [];
+                for (let i = 1; i < rows.length; i++) {
+                    const row = rows[i];
+                    const brandName = getCol(row, ['brand', 'nama brand', 'customer', 'brand name']);
+                    if (!brandName) continue;
+
+                    const totalAmount = Number(getCol(row, ['total deal', 'total', 'deal amount', 'rate card', 'rate', 'harga']).replace(/[^\d.-]/g, '')) || 0;
+                    const paidAmount = Number(getCol(row, ['sudah masuk', 'paid', 'custom paid', 'dp']).replace(/[^\d.-]/g, '')) || 0;
+                    const rawScheme = getCol(row, ['payment scheme', 'payment', 'skema']).toLowerCase();
+                    let paymentScheme = 'unpaid';
+                    if (['paid', 'dp50', 'custom', 'unpaid'].includes(rawScheme)) paymentScheme = rawScheme;
+                    else if (paidAmount > 0 && paidAmount >= totalAmount) paymentScheme = 'paid';
+                    else if (paidAmount > 0 && totalAmount > 0 && Math.abs(paidAmount - totalAmount * 0.5) < 1) paymentScheme = 'dp50';
+                    else if (paidAmount > 0) paymentScheme = 'custom';
+
+                    const rawStatus = getCol(row, ['status', 'collab status']);
+                    const collabStatus = ['Baru Masuk', 'Berjalan', 'Selesai'].includes(rawStatus) ? rawStatus : 'Baru Masuk';
+
+                    importedItems.push({
+                        brandName,
+                        campaignTitle: getCol(row, ['campaign title', 'campaign', 'judul campaign']),
+                        sowText: getCol(row, ['sow / deliverable', 'sow', 'deliverable']),
+                        picContact: getCol(row, ['pic contact', 'pic', 'kontak pic', 'contact']),
+                        collabStatus,
+                        paymentScheme,
+                        totalAmount,
+                        customPaidAmount: paymentScheme === 'custom' ? paidAmount : 0,
+                        projectUrl: getCol(row, ['link url', 'url', 'link']),
+                        briefText: getCol(row, ['brief', 'deliverable']),
+                        tncText: getCol(row, ['t&c', 'tnc', 't&c brand']),
+                        createdAt: Date.now() - i,
+                        updatedAt: Date.now()
+                    });
+                }
+
+                if (importedItems.length === 0) throw new Error('Tidak ada data brand valid.');
+
+                importedItems.forEach((item, idx) => {
+                    projects.unshift({
+                        id: 'IMP-' + Date.now() + '-' + idx + '-' + Math.floor(Math.random() * 1000),
+                        ...item
+                    });
+                });
+                await saveProjects();
+                renderProjects();
+                showToast(`${importedItems.length} project berhasil diimpor!`);
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal mengimpor file. Cek format .xlsx/.xls/.csv.');
+            }
+        }
+
+        function backupJSON() {
+            if (projects.length === 0) {
+                showToast('Belum ada data untuk di-backup.');
+                return;
+            }
+            const blob = new Blob([JSON.stringify(projects, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `CreatorCollab_Backup_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('Backup JSON berhasil diunduh!');
+        }
+
+        async function restoreJSON(file) {
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const parsed = JSON.parse(text);
+                if (!Array.isArray(parsed)) throw new Error('Format JSON harus berupa array.');
+
+                const existingMap = new Map(projects.map(p => [String(p.id), p]));
+                parsed.forEach((item, idx) => {
+                    const id = item.id || ('RESTORE-' + Date.now() + '-' + idx + '-' + Math.floor(Math.random() * 1000));
+                    existingMap.set(String(id), {
+                        ...item,
+                        id,
+                        createdAt: item.createdAt || (Date.now() - idx),
+                        updatedAt: Date.now()
+                    });
+                });
+                projects = Array.from(existingMap.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                await saveProjects();
+                renderProjects();
+                showToast(`${parsed.length} project berhasil dipulihkan!`);
+            } catch (err) {
+                console.error(err);
+                showToast('File JSON tidak valid.');
+            }
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const tabActive = document.getElementById('tabActive');
+            const tabCompleted = document.getElementById('tabCompleted');
+            if (tab === 'active') {
+                tabActive.className = 'flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold rounded-full transition-all bg-ivory-50 text-espresso-900 shadow-xs';
+                tabCompleted.className = 'flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-medium rounded-full transition-all text-espresso-700 hover:text-espresso-900';
+            } else {
+                tabCompleted.className = 'flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold rounded-full transition-all bg-ivory-50 text-espresso-900 shadow-xs';
+                tabActive.className = 'flex items-center gap-2 px-4 sm:px-5 py-2 text-xs sm:text-sm font-medium rounded-full transition-all text-espresso-700 hover:text-espresso-900';
+            }
+            renderProjects();
+        }
+
+        async function initApp() {
+            updateRoomUI();
+            const idbList = await loadFromIndexedDB();
+            const localList = loadLocalProjects();
+            projects = idbList.length >= localList.length ? idbList : localList;
+            if (projects.length > 0) {
+                await saveProjects();
+            } else {
+                const infoEl = document.getElementById('userDisplayInfo');
+                if (infoEl) infoEl.textContent = `Ruang ${currentRoomCode} • 0 project tersimpan`;
+            }
+            renderProjects();
+        }
+
+        // Event Listeners
+        document.getElementById('btnOpenRoomModal').addEventListener('click', () => {
+            updateRoomUI();
+            const modal = document.getElementById('roomModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            safeRefreshIcons();
+        });
+
+        const closeRoomModal = () => {
+            const modal = document.getElementById('roomModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+        document.getElementById('btnCloseRoomModal').addEventListener('click', closeRoomModal);
+        document.getElementById('btnCancelRoom').addEventListener('click', closeRoomModal);
+
+        document.getElementById('btnSaveRoom').addEventListener('click', async () => {
+            const rawCode = (document.getElementById('roomCodeInput').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            if (!rawCode) {
+                showToast('Masukkan kode ruang yang valid.');
+                return;
+            }
+            currentRoomCode = rawCode;
+            persistRoomCode(currentRoomCode);
+            updateRoomUI();
+            closeRoomModal();
+            await initApp();
+            showToast(`Berpindah ke ruang ${currentRoomCode}`);
+        });
+
+        document.getElementById('btnAddProject').addEventListener('click', () => openFormModal());
+        document.getElementById('btnEmptyAdd').addEventListener('click', () => openFormModal());
+        document.getElementById('btnLoadSample').addEventListener('click', loadSampleData);
+        document.getElementById('btnExportCsv').addEventListener('click', exportToCSV);
+
+        const importCsvInputEl = document.getElementById('importCsvInput');
+        document.getElementById('btnImportCsv').addEventListener('click', () => importCsvInputEl.click());
+        importCsvInputEl.addEventListener('change', (e) => {
+            if (e.target.files?.[0]) importFromCSV(e.target.files[0]);
+            e.target.value = '';
+        });
+
+        document.getElementById('btnBackupJson').addEventListener('click', backupJSON);
+
+        const restoreJsonInputEl = document.getElementById('restoreJsonInput');
+        document.getElementById('btnRestoreJson').addEventListener('click', () => restoreJsonInputEl.click());
+        restoreJsonInputEl.addEventListener('change', (e) => {
+            if (e.target.files?.[0]) restoreJSON(e.target.files[0]);
+            e.target.value = '';
+        });
+
+        document.getElementById('tabActive').addEventListener('click', () => switchTab('active'));
+        document.getElementById('tabCompleted').addEventListener('click', () => switchTab('completed'));
+        document.getElementById('searchInput').addEventListener('input', renderProjects);
+        document.getElementById('paymentFilter').addEventListener('change', renderProjects);
+        document.getElementById('collabStatusFilter').addEventListener('change', renderProjects);
+
+        document.getElementById('btnCloseFormModal').addEventListener('click', closeFormModal);
+        document.getElementById('btnCancelForm').addEventListener('click', closeFormModal);
+        document.getElementById('projectForm').addEventListener('submit', saveProject);
+        document.getElementById('totalAmount').addEventListener('input', updateLivePaymentPreview);
+        document.getElementById('paymentScheme').addEventListener('change', updateLivePaymentPreview);
+        document.getElementById('customPaidAmount').addEventListener('input', updateLivePaymentPreview);
+
+        document.getElementById('btnCloseDetailModal').addEventListener('click', closeDetailModal);
+        document.getElementById('btnFooterCloseDetail').addEventListener('click', closeDetailModal);
+        document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
+        document.getElementById('btnConfirmDelete').addEventListener('click', confirmDeleteProject);
+
+        document.querySelectorAll('button[data-sow-chip]').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const input = document.getElementById('sowText');
+                const val = chip.dataset.sowChip;
+                input.value = input.value.trim() ? `${input.value.trim()}, ${val}` : val;
+                input.focus();
+            });
+        });
+
+        document.getElementById('projectsGrid').addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = btn.dataset.id;
+            const p = projects.find(item => item.id === id);
+
+            if (action === 'edit') openFormModal(id);
+            else if (action === 'delete') openDeleteModal(id);
+            else if (action === 'detail') openDetailModal(id);
+            else if (action === 'complete') updateProjectStatus(id, 'Selesai');
+            else if (action === 'reopen') updateProjectStatus(id, 'Berjalan');
+            else if (action === 'copy-brief' && p) copyText(p.briefText, 'Brief berhasil disalin!');
+            else if (action === 'copy-tnc' && p) copyText(p.tncText, 'T&C Brand berhasil disalin!');
+        });
+
+        initApp();
+    </script>
+</body>
+</html>
